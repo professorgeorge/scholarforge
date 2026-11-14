@@ -46,6 +46,54 @@ interface SettingsModalProps {
   onCleanEverything?: () => void;
 }
 
+interface SettingsSectionDef {
+  id: 'llm' | 'quality' | 'citation' | 'claims' | 'data';
+  number: string;
+  title: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  isDanger?: boolean;
+}
+
+const SETTINGS_SECTIONS: SettingsSectionDef[] = [
+  {
+    id: 'llm',
+    number: '1',
+    title: 'LLM Engine & Privacy',
+    subtitle: 'Model & API key',
+    icon: Cpu,
+  },
+  {
+    id: 'quality',
+    number: '2',
+    title: 'Quality & Journal Filters',
+    subtitle: 'SJR, OA & tiers',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'citation',
+    number: '3',
+    title: 'Citation Formatting',
+    subtitle: 'Styles & DOI tags',
+    icon: BookOpen,
+  },
+  {
+    id: 'claims',
+    number: '4',
+    title: 'Claim Detection',
+    subtitle: 'Sensitivity limits',
+    icon: SlidersHorizontal,
+  },
+  {
+    id: 'data',
+    number: '5',
+    title: 'Clean Data & Reset',
+    subtitle: 'Wipe & factory reset',
+    icon: RotateCcw,
+    isDanger: true,
+  },
+];
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
@@ -208,7 +256,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div 
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-[calc(100dvh-2rem)] flex flex-col"
+        className="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-[calc(100dvh-2rem)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -235,67 +283,79 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="shrink-0 px-4 sm:px-6 pt-3 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 flex gap-2 overflow-x-auto text-xs">
-          <button
-            onClick={() => setActiveTab('llm')}
-            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-t-lg font-bold flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              activeTab === 'llm'
-                ? 'border-blue-800 text-blue-900 dark:text-blue-300 bg-white dark:bg-slate-900'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            <Cpu className="w-4 h-4" />
-            <span>1. LLM Engine & Privacy</span>
-          </button>
+        {/* Tab Navigation - All 5 sections clearly visible without horizontal scrolling */}
+        <div className="shrink-0 p-3 sm:px-6 bg-slate-50/90 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800">
+          <nav aria-label="Settings sections" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+            {SETTINGS_SECTIONS.map((section) => {
+              const Icon = section.icon;
+              const isActive = activeTab === section.id;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(section.id);
+                    if (section.id === 'data') {
+                      setResetStatus(null);
+                      setShowConfirmFactory(false);
+                      setShowConfirmUserData(false);
+                    }
+                  }}
+                  className={`group relative p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    section.id === 'data' ? 'col-span-2 sm:col-span-1' : ''
+                  } ${
+                    isActive
+                      ? section.isDanger
+                        ? 'bg-rose-50/90 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 shadow-xs ring-1 ring-rose-500/30'
+                        : 'bg-white dark:bg-slate-900 border-blue-600 dark:border-blue-500 shadow-xs ring-1 ring-blue-500/30'
+                      : section.isDanger
+                        ? 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-800 hover:bg-rose-50/40 dark:hover:bg-rose-950/20'
+                        : 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-900/80'
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                        isActive
+                          ? section.isDanger
+                            ? 'bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200'
+                            : 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300'
+                          : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      #{section.number}
+                    </span>
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        isActive
+                          ? section.isDanger
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-blue-600 dark:text-blue-400'
+                          : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
+                      }`}
+                    />
+                  </div>
 
-          <button
-            onClick={() => setActiveTab('quality')}
-            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-t-lg font-bold flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              activeTab === 'quality'
-                ? 'border-blue-800 text-blue-900 dark:text-blue-300 bg-white dark:bg-slate-900'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>2. Quality & Journal Filters</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('citation')}
-            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-t-lg font-bold flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              activeTab === 'citation'
-                ? 'border-blue-800 text-blue-900 dark:text-blue-300 bg-white dark:bg-slate-900'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>3. Citation Formatting</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('claims')}
-            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-t-lg font-bold flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              activeTab === 'claims'
-                ? 'border-blue-800 text-blue-900 dark:text-blue-300 bg-white dark:bg-slate-900'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>4. Claim Detection</span>
-          </button>
-
-          <button
-            onClick={() => { setActiveTab('data'); setResetStatus(null); setShowConfirmFactory(false); setShowConfirmUserData(false); }}
-            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-t-lg font-bold flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              activeTab === 'data'
-                ? 'border-red-600 text-red-700 dark:text-red-400 bg-white dark:bg-slate-900'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>5. Clean Data &amp; Reset</span>
-          </button>
+                  <div>
+                    <div
+                      className={`text-xs font-bold leading-snug ${
+                        isActive
+                          ? section.isDanger
+                            ? 'text-rose-950 dark:text-rose-200'
+                            : 'text-slate-900 dark:text-white'
+                          : 'text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {section.title}
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 hidden sm:block truncate">
+                      {section.subtitle}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         {/* Modal Body */}
